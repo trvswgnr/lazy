@@ -28,16 +28,23 @@ export function Lazy<T>(f: () => T): Lazy<T> {
  * The module however ensures memory-safety, and hence, concurrently accessing
  * this module will not lead to a crash but the behaviour is unspecified.
  */
-export module Lazy {
+export namespace Lazy {
     /**
      * Thrown when forcing a suspension concurrently from multiple fibers,
      * systhreads or domains, or when the suspension tries to force itself
      * recursively.
      */
     export class Undefined extends Error {
-        constructor(message: string) {
-            super(message);
+        constructor(message: string, cause?: unknown) {
+            super(message, { cause });
             this.name = "Lazy.Undefined";
+        }
+    }
+
+    export class Failure extends Error {
+        constructor(message: string, cause?: unknown) {
+            super(message, { cause });
+            this.name = "Lazy.Failure";
         }
     }
 
@@ -53,8 +60,8 @@ export module Lazy {
         if (Suspension in a) {
             try {
                 a[Val] = a[Suspension]();
-            } catch (e) {
-                a[Exception] = e;
+            } catch (cause) {
+                a[Exception] = new Lazy.Failure("computation failed", cause);
             }
             delete a[Suspension];
             if (Exception in a) throw a[Exception];

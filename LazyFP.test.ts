@@ -3,10 +3,7 @@ import { Lazy } from "./LazyFP";
 
 const logger = () => {
     const logs: unknown[] = [];
-    return [
-        <T>(v: T): void => void logs.push(v),
-        () => logs,
-    ] as const;
+    return [<T>(v: T): void => void logs.push(v), () => logs] as const;
 };
 
 describe("Lazy FP", () => {
@@ -79,11 +76,28 @@ describe("Lazy FP", () => {
     });
 
     test("force throws the same exception for multiple invocations", () => {
+        const testError = new Error("test");
         const x = Lazy(() => {
-            throw new Error("test");
+            throw testError;
         });
-        expect(() => Lazy.force(x)).toThrowError("test");
-        expect(() => Lazy.force(x)).toThrowError("test");
+        let error1 = null;
+        try {
+            Lazy.force(x);
+        } catch (e) {
+            error1 = e;
+        }
+        expect(error1).toBeInstanceOf(Lazy.Failure);
+        if (!(error1 instanceof Lazy.Failure)) throw new Error("unreachable");
+        expect(error1.message).toBe("computation failed");
+        expect(error1.cause).toBe(testError);
+        let error2 = null;
+        try {
+            Lazy.force(x);
+        } catch (e) {
+            error2 = e;
+        }
+        // same exact error object should be thrown
+        expect(error2).toBe(error1);
     });
 
     test("isVal returns true for a forced value", () => {

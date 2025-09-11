@@ -32,6 +32,13 @@ class Undefined extends Error {
     }
 }
 
+class Failure extends Error {
+    constructor(message: string, cause?: unknown) {
+        super(message, { cause });
+        this.name = "Lazy.Failure";
+    }
+}
+
 class _Lazy<T> implements Lazy<T> {
     private [Suspension]: (() => T) | None = None;
     private [Val]: T | None = None;
@@ -42,6 +49,7 @@ class _Lazy<T> implements Lazy<T> {
     }
 
     public static Undefined = Undefined;
+    public static Failure = Failure;
 
     public force(): T {
         if (this.isVal<T>()) return this[Val];
@@ -50,8 +58,8 @@ class _Lazy<T> implements Lazy<T> {
             const x = this as any;
             try {
                 x[Val] = x[Suspension]();
-            } catch (e) {
-                x[Exception] = errorFrom(e);
+            } catch (cause) {
+                x[Exception] = new _Lazy.Failure("computation failed", cause);
             }
             x[Suspension] = None;
             if (x.isException()) throw x[Exception];
@@ -169,8 +177,3 @@ export interface LazyConstructor {
 }
 
 export const Lazy: LazyConstructor = _Lazy;
-
-function errorFrom(e: unknown) {
-    if (e instanceof Error) return e;
-    return new Error(String(e));
-}

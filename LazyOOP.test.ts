@@ -3,10 +3,7 @@ import { describe, test, expect } from "bun:test";
 
 const logger = () => {
     const logs: unknown[] = [];
-    return [
-        <T>(v: T): void => void logs.push(v),
-        () => logs,
-    ] as const;
+    return [<T>(v: T): void => void logs.push(v), () => logs] as const;
 };
 
 describe("Lazy OOP", () => {
@@ -82,8 +79,8 @@ describe("Lazy OOP", () => {
         const x = Lazy.from(() => {
             throw new Error("test");
         });
-        expect(() => x.force()).toThrowError("test");
-        expect(() => x.force()).toThrowError("test");
+        expect(() => x.force()).toThrowError("computation failed");
+        expect(() => x.force()).toThrowError("computation failed");
     });
 
     test("isVal returns true for a forced value", () => {
