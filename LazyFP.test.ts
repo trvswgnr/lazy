@@ -3,12 +3,15 @@ import { Lazy } from "./LazyFP";
 
 const logger = () => {
     const logs: unknown[] = [];
-    return [<T>(v: T): void => void logs.push(v), () => logs] as const;
+    const f = (v: unknown): void => void logs.push(v);
+    f.value = logs;
+    Object.defineProperty(f, "value", { get: () => logs });
+    return f;
 };
 
 describe("Lazy FP", () => {
     test("map lazily evaluates the mapped function", () => {
-        const [log, get_logs] = logger();
+        const log = logger();
         const x = Lazy(() => {
             log("x");
             return 69;
@@ -20,12 +23,12 @@ describe("Lazy FP", () => {
         }, x);
         log("force y");
         log(Lazy.force(y));
-        const result = get_logs();
-        expect(result).toEqual(["map", "force y", "x", "y", 70]);
+        const logs = log.value;
+        expect(logs).toEqual(["map", "force y", "x", "y", 70]);
     });
 
     test("mapVal does not immediately evaluate the mapped function", () => {
-        const [log, get_logs] = logger();
+        const log = logger();
         const x = Lazy(() => {
             log("x");
             return 69;
@@ -38,12 +41,12 @@ describe("Lazy FP", () => {
         expect(Lazy.isVal(y)).not.toBe(true);
         log("force y");
         log(Lazy.force(y));
-        const result = get_logs();
-        expect(result).toEqual(["mapVal", "force y", "x", "y", 70]);
+        const logs = log.value;
+        expect(logs).toEqual(["mapVal", "force y", "x", "y", 70]);
     });
 
     test("mapVal memoizes the result after the first evaluation", () => {
-        const [log, get_logs] = logger();
+        const log = logger();
         const x = Lazy(() => {
             log("x");
             return 69;
@@ -58,12 +61,12 @@ describe("Lazy FP", () => {
         expect(Lazy.isVal(y)).toBe(true);
         log("y is val");
         log(Lazy.force(y));
-        const result = get_logs();
-        expect(result).toEqual(["force x", "x", "mapVal", "y", "y is val", 70]);
+        const logs = log.value;
+        expect(logs).toEqual(["force x", "x", "mapVal", "y", "y is val", 70]);
     });
 
     test("force returns the same value for multiple invocations", () => {
-        const [log, get_logs] = logger();
+        const log = logger();
         const x = Lazy(() => {
             log("evaluated");
             return 70;
@@ -71,8 +74,8 @@ describe("Lazy FP", () => {
         expect(Lazy.force(x)).toBe(70);
         expect(Lazy.force(x)).toBe(70);
         log(Lazy.force(x));
-        const result = get_logs();
-        expect(result).toEqual(["evaluated", 70]);
+        const logs = log.value;
+        expect(logs).toEqual(["evaluated", 70]);
     });
 
     test("force throws the same exception for multiple invocations", () => {

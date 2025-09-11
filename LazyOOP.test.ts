@@ -3,12 +3,15 @@ import { describe, test, expect } from "bun:test";
 
 const logger = () => {
     const logs: unknown[] = [];
-    return [<T>(v: T): void => void logs.push(v), () => logs] as const;
+    const f = (v: unknown): void => void logs.push(v);
+    f.value = logs;
+    Object.defineProperty(f, "value", { get: () => logs });
+    return f;
 };
 
 describe("Lazy OOP", () => {
     test("map lazily evaluates the mapped function", () => {
-        const [log, get_logs] = logger();
+        const log = logger();
         const x = Lazy.from(() => {
             log("x");
             return 69;
@@ -20,12 +23,12 @@ describe("Lazy OOP", () => {
         });
         log("force y");
         log(y.force());
-        const result = get_logs();
+        const result = log.value;
         expect(result).toEqual(["map", "force y", "x", "y", 70]);
     });
 
     test("mapVal does not immediately evaluate the mapped function", () => {
-        const [log, get_logs] = logger();
+        const log = logger();
         const x = Lazy.from(() => {
             log("x");
             return 69;
@@ -38,12 +41,12 @@ describe("Lazy OOP", () => {
         expect(y.isVal()).not.toBe(true);
         log("force y");
         log(y.force());
-        const result = get_logs();
+        const result = log.value;
         expect(result).toEqual(["mapVal", "force y", "x", "y", 70]);
     });
 
     test("mapVal memoizes the result after the first evaluation", () => {
-        const [log, get_logs] = logger();
+        const log = logger();
         const x = Lazy.from(() => {
             log("x");
             return 69;
@@ -58,12 +61,12 @@ describe("Lazy OOP", () => {
         expect(y.isVal()).toBe(true);
         log("y is val");
         log(y.force());
-        const result = get_logs();
+        const result = log.value;
         expect(result).toEqual(["force x", "x", "mapVal", "y", "y is val", 70]);
     });
 
     test("force returns the same value for multiple invocations", () => {
-        const [log, get_logs] = logger();
+        const log = logger();
         const x = Lazy.from(() => {
             log("evaluated");
             return 70;
@@ -71,7 +74,7 @@ describe("Lazy OOP", () => {
         expect(x.force()).toBe(70);
         expect(x.force()).toBe(70);
         log(x.force());
-        const result = get_logs();
+        const result = log.value;
         expect(result).toEqual(["evaluated", 70]);
     });
 
