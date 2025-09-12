@@ -24,16 +24,24 @@ type Exception = { [Exception]: Error };
 const None = Symbol("None");
 type None = typeof None;
 
+/**
+ * Thrown when forcing a suspension concurrently from multiple fibers, systhreads or domains, or when the suspension tries to force itself recursively.
+ */
 class Undefined extends Error {
-    constructor(message: string) {
-        super(message);
+    constructor() {
+        super();
         this.name = "Lazy.Undefined";
     }
 }
 
+/**
+ * Thrown when an exception is thrown when forcing a suspension.
+ */
 class Failure extends Error {
-    constructor(message: string, cause?: unknown) {
-        super(message, { cause });
+    constructor(cause: unknown) {
+        super("An exception was thrown when forcing the suspension.", {
+            cause,
+        });
         this.name = "Lazy.Failure";
     }
 }
@@ -70,18 +78,13 @@ class LazyInstance<T> implements Lazy<T> {
             try {
                 x[Val] = x[Suspension]();
             } catch (cause) {
-                x[Exception] = new LazyInstance.Failure(
-                    "computation failed",
-                    cause,
-                );
+                x[Exception] = new LazyInstance.Failure(cause);
             }
             x[Suspension] = None;
             if (x.isException()) throw x[Exception];
             return x[Val];
         }
-        this[Exception] = new LazyInstance.Undefined(
-            "expected computation, but got a value",
-        );
+        this[Exception] = new LazyInstance.Undefined();
         throw this[Exception];
     }
 
@@ -178,7 +181,6 @@ export interface LazyConstructor {
     new <T>(f: () => T): Lazy<T>;
     /**
      * Constructs a new suspension of the computation `f`.
-     * @constructor
      */
     <T>(f: () => T): Lazy<T>;
     /**
@@ -230,9 +232,7 @@ export interface LazyConstructor {
     mapVal<T, U>(f: (x: T) => U, x: Lazy<T>): Lazy<U>;
 }
 
-/**
- * allows us to instantiate the class with `new` or as a function
- */
+// allows us to instantiate the class with `new` or as a function
 const LazyConstructor = function <T>(f: () => T) {
     return new LazyInstance(f);
 } as unknown as LazyConstructor;
