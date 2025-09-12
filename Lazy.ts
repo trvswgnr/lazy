@@ -25,6 +25,20 @@ type Exception = { [Exception]: Error };
 const None = Symbol("None");
 type None = typeof None;
 
+class Undefined extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = "Lazy.Undefined";
+    }
+}
+
+class Failure extends Error {
+    constructor(message: string, cause?: unknown) {
+        super(message, { cause });
+        this.name = "Lazy.Failure";
+    }
+}
+
 class LazyInstance<T> implements Lazy<T> {
     private [Suspension]: (() => T) | None = None;
     private [Val]: T | None = None;
@@ -45,18 +59,9 @@ class LazyInstance<T> implements Lazy<T> {
         return x;
     }
 
-    public static Undefined = class extends Error {
-        constructor(message: string) {
-            super(message);
-        }
-    };
+    public static Undefined = Undefined;
 
-    public static Failure = class extends Error {
-        constructor(message: string, cause?: unknown) {
-            super(message, { cause });
-            this.name = "Lazy.Failure";
-        }
-    };
+    public static Failure = Failure;
 
     public force(): T {
         if (this.isVal<T>()) return this[Val];
