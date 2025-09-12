@@ -61,6 +61,7 @@ class LazyInstance<T> implements Lazy<T> {
 
     public static fromVal<V>(v: V): Lazy<V> {
         const x = new LazyInstance<V>(() => undefined as never);
+        x[Val] = v;
         x[Suspension] = None;
         x[Exception] = None;
         return x;
