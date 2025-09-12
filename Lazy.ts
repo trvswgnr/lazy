@@ -94,6 +94,10 @@ class LazyInstance<T> implements Lazy<T> {
         throw this[Exception];
     }
 
+    public get value(): T {
+        return this.force();
+    }
+
     public static force<T>(x: Lazy<T>): T {
         return x.force();
     }
@@ -174,6 +178,12 @@ export interface Lazy<T> {
      * `this.isVal(this.mapVal(f))` is equal to `this.isVal()`.
      */
     mapVal<U>(f: (x: T) => U): Lazy<U>;
+
+    /**
+     * The result of the evaluated suspension. If the suspension has not been
+     * forced, it will force it and return the result.
+     */
+    readonly value: T;
 }
 
 /**

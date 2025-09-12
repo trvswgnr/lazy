@@ -137,6 +137,17 @@ describe("OOP", () => {
         const x = Lazy.from(() => 69);
         expect(x.mapVal((n) => n + 1).isVal()).toBe(x.isVal());
     });
+
+    test("value returns the result of the evaluated suspension", () => {
+        const log = logger();
+        const x = Lazy(() => {
+            log("x");
+            return 69;
+        });
+        expect(x.value).toBe(69);
+        log(x.value);
+        expect(log.value).toEqual(["x", 69]);
+    });
 });
 
 describe("FP", () => {
