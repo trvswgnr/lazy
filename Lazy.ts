@@ -241,7 +241,7 @@ export interface LazyConstructor {
 // allows us to instantiate the class with `new` or as a function
 const LazyFactory = function <T>(f: () => T) {
     return new LazyInstance(f);
-} as unknown as LazyConstructor;
+};
 
 // copy static methods
 LazyFactory.prototype = LazyInstance.prototype;
@@ -252,4 +252,4 @@ Object.setPrototypeOf(LazyFactory, LazyInstance);
 /**
  * The `Lazy` constructor function.
  */
-export const Lazy = LazyFactory;
+export const Lazy: LazyConstructor = LazyFactory as never;
