@@ -82,8 +82,8 @@ describe("OOP", () => {
         const x = Lazy.from(() => {
             throw new Error("test");
         });
-        expect(() => x.force()).toThrowError("computation failed");
-        expect(() => x.force()).toThrowError("computation failed");
+        expect(() => x.force()).toThrowError(Lazy.Failure.message);
+        expect(() => x.force()).toThrowError(Lazy.Failure.message);
     });
 
     test("isVal returns true for a forced value", () => {
@@ -221,7 +221,7 @@ describe("FP", () => {
         }
         expect(error1).toBeInstanceOf(Lazy.Failure);
         if (!(error1 instanceof Lazy.Failure)) throw new Error("unreachable");
-        expect(error1.message).toBe("computation failed");
+        expect(error1.message).toBe(Lazy.Failure.message);
         expect(error1.cause).toBe(testError);
         let error2 = null;
         try {
@@ -338,26 +338,25 @@ describe("edge cases", () => {
     test("force throws Lazy.Undefined for invalid state", () => {
         // create a Lazy instance and manually corrupt its internal state
         const x = new Lazy(() => 69) as any;
-        
+
         // get the symbols for internal state
         const symbols = Object.getOwnPropertySymbols(x);
-        const SuspensionSymbol = symbols.find(s => s.description === 'Suspension');
-        const ValSymbol = symbols.find(s => s.description === 'Val');
-        const ExceptionSymbol = symbols.find(s => s.description === 'Exception');
-        
-        // First, let's check what the None value is before forcing
-        const NoneValue = x[ValSymbol!]; // This should be None initially
-        
-        // Force the lazy value first to set it to a value state
+        const Suspension = symbols.find((s) => s.description === "Suspension");
+        const Val = symbols.find((s) => s.description === "Val");
+        const Exception = symbols.find((s) => s.description === "Exception");
+
+        const NoneValue = x[Val!]; // will be None initially
+
+        // force the lazy value first to set it to a value state
         x.force();
-        
-        // Now manually set all internal state to the None value to create an invalid state
-        // This creates a state where isVal(), isException(), and isSuspension() all return false
-        x[SuspensionSymbol!] = NoneValue;
-        x[ValSymbol!] = NoneValue;
-        x[ExceptionSymbol!] = NoneValue;
-        
+
+        // manually set all internal state to the None value to create an invalid state
+        // this creates a state where isVal(), isException(), and isSuspension() all return false
+        x[Suspension!] = NoneValue;
+        x[Val!] = NoneValue;
+        x[Exception!] = NoneValue;
+
         expect(() => x.force()).toThrow(Lazy.Undefined);
-        expect(() => x.force()).toThrow("expected computation, but got a value");
+        expect(() => x.force()).toThrow(Lazy.Undefined.message);
     });
 });

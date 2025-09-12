@@ -28,8 +28,9 @@ type None = typeof None;
  * Thrown when forcing a suspension concurrently from multiple fibers, systhreads or domains, or when the suspension tries to force itself recursively.
  */
 class Undefined extends Error {
+    public static message = "undefined";
     constructor() {
-        super();
+        super(Undefined.message);
         this.name = "Lazy.Undefined";
     }
 }
@@ -38,8 +39,10 @@ class Undefined extends Error {
  * Thrown when an exception is thrown when forcing a suspension.
  */
 class Failure extends Error {
+    public static message =
+        "an exception was thrown when forcing the suspension";
     constructor(cause: unknown) {
-        super("An exception was thrown when forcing the suspension.", {
+        super(Failure.message, {
             cause,
         });
         this.name = "Lazy.Failure";
