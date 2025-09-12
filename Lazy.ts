@@ -7,13 +7,12 @@
  * its result is actually needed, or when you want to compute a computation in a
  * different context.
  *
- * This is the OOP version of the module, for the FP version see `LazyFP.ts`.
- *
- * @note `Lazy.prototype.force` is not concurrency-safe. If you use this module
+ * @note `Lazy.force` is not concurrency-safe. If you use this module
  * with multiple fibers, systhreads or domains, then you will need to add some
  * locks. The module however ensures memory-safety, and hence, concurrently
  * accessing this module will not lead to a crash but the behaviour is
  * unspecified.
+ *
  * @module
  */
 
@@ -122,7 +121,7 @@ class _Lazy<T> implements Lazy<T> {
 
 /**
  * A value of type 'Lazy<T> is a deferred computation, called a suspension, that
- * has a result of type T. Calling `new Lazy<Expr>(() => Expr)` makes a suspension
+ * has a result of type T. Calling `Lazy<Expr>(() => Expr)` makes a suspension
  * of the computation of `Expr`, without computing `Expr` itself yet. "Forcing"
  * the suspension will then compute `Expr` and return its result.
  */
@@ -137,7 +136,7 @@ export interface Lazy<T> {
      * Returns a suspension that, when forced, forces this suspension and
      * applies `f` to its value.
      *
-     * It is equivalent to `Lazy.from(() => f(this.force()))`.
+     * It is equivalent to `new Lazy(() => f(this.force()))`.
      */
     map<B>(f: (x: T) => B): Lazy<B>;
     /**
@@ -178,7 +177,7 @@ export interface LazyConstructor {
     <T>(f: () => T): Lazy<T>;
     /**
      * Evaluates `v` first (as any function would) and returns an already-forced
-     * suspension of its result. It is the same as `const x = v; Lazy.from(() =>
+     * suspension of its result. It is the same as `const x = v; Lazy(() =>
      * x)`.
      */
     fromVal<V>(v: V): Lazy<V>;
@@ -206,7 +205,7 @@ export interface LazyConstructor {
      * Returns a suspension that, when forced, forces this suspension and
      * applies `f` to its value.
      *
-     * It is equivalent to `Lazy.from(() => f(x.force()))`.
+     * It is equivalent to `Lazy(() => f(Lazy.force(x)))`.
      */
     map<A, B>(f: (x: A) => B, x: Lazy<A>): Lazy<B>;
     /**
@@ -216,7 +215,7 @@ export interface LazyConstructor {
     isVal<T>(x: Lazy<T>): x is Lazy<T> & Val<T>;
     /**
      * Applies `f` directly if this suspension is already forced, otherwise it
-     * behaves as `this.map(f)`.
+     * behaves as `Lazy.map(f, x)`.
      *
      * When this suspension is already forced, this behavior saves the
      * construction of a suspension, but on the other hand it performs more work
@@ -225,15 +224,15 @@ export interface LazyConstructor {
     mapVal<T, U>(f: (x: T) => U, x: Lazy<T>): Lazy<U>;
 }
 
-const Factory = function <T>(f: () => T) {
-    if (new.target) {
-        return new _Lazy(f);
-    }
+// allows us to instantiate the class with `new` or as a function
+const LazyConstructor = function <T>(f: () => T) {
     return new _Lazy(f);
 } as unknown as LazyConstructor;
 
-// copy prototype and static methods
-Factory.prototype = _Lazy.prototype;
-Object.setPrototypeOf(Factory, _Lazy);
+// copy static methods
+LazyConstructor.prototype = _Lazy.prototype;
 
-export const Lazy: LazyConstructor = Factory;
+// copy prototype
+Object.setPrototypeOf(LazyConstructor, _Lazy);
+
+export const Lazy = LazyConstructor;

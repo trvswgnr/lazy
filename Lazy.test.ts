@@ -334,4 +334,30 @@ describe("edge cases", () => {
         expect(log.value).toEqual([1, 2, 3]);
         expect(x.force()).toBe(70);
     });
+
+    test("force throws Lazy.Undefined for invalid state", () => {
+        // create a Lazy instance and manually corrupt its internal state
+        const x = new Lazy(() => 69) as any;
+        
+        // get the symbols for internal state
+        const symbols = Object.getOwnPropertySymbols(x);
+        const SuspensionSymbol = symbols.find(s => s.description === 'Suspension');
+        const ValSymbol = symbols.find(s => s.description === 'Val');
+        const ExceptionSymbol = symbols.find(s => s.description === 'Exception');
+        
+        // First, let's check what the None value is before forcing
+        const NoneValue = x[ValSymbol!]; // This should be None initially
+        
+        // Force the lazy value first to set it to a value state
+        x.force();
+        
+        // Now manually set all internal state to the None value to create an invalid state
+        // This creates a state where isVal(), isException(), and isSuspension() all return false
+        x[SuspensionSymbol!] = NoneValue;
+        x[ValSymbol!] = NoneValue;
+        x[ExceptionSymbol!] = NoneValue;
+        
+        expect(() => x.force()).toThrow(Lazy.Undefined);
+        expect(() => x.force()).toThrow("expected computation, but got a value");
+    });
 });
