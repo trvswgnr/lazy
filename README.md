@@ -46,8 +46,7 @@ yarn dlx jsr add @trav/lazy
 
 Lazy instances can be created with or without using the `new` keyword.
 
-<details>
-    <summary>OOP example</summary>
+OOP:
 
 ```ts
 import { Lazy } from "@trav/lazy";
@@ -58,10 +57,7 @@ const x = new Lazy(() => {
 });
 ```
 
-</details>
-
-<details>
-    <summary>FP example</summary>
+FP:
 
 ```ts
 import { Lazy } from "@trav/lazy";
@@ -72,31 +68,23 @@ const x = Lazy(() => {
 });
 ```
 
-</details>
-
 #### Forcing a Lazy Instance
 
 When a lazy instance is forced, the computation is evaluated and the result is returned. If the computation has already been forced, the same value is returned again without recomputing it. If it threw an error, the same error is thrown again.
 
-<details>
-    <summary>OOP example</summary>
+OOP:
 
 ```ts
 const result = x.force();
 console.log(result); // 69
 ```
 
-</details>
-
-<details>
-    <summary>FP example</summary>
+FP:
 
 ```ts
 const result = Lazy.force(y);
 console.log(result); // 69
 ```
-
-</details>
 
 #### Mapping a Function Over a Lazy Instance
 
@@ -105,8 +93,7 @@ forced, will apply the function to the value of the original lazy instance. This
 is particularly useful when you want to conditionally apply a function to a lazy
 instance.
 
-<details>
-    <summary>OOP example</summary>
+OOP:
 
 ```ts
 const lazyInstance = Lazy(() => 69);
@@ -117,10 +104,7 @@ if (someCondition) {
 console.log(lazyInstance.force()); // 138
 ```
 
-</details>
-
-<details>
-    <summary>FP example</summary>
+FP:
 
 ```ts
 const mapped = Lazy.map((n) => n * 2, x);
@@ -128,13 +112,10 @@ const result = Lazy.force(mapped);
 console.log(result); // 138
 ```
 
-</details>
-
 You can also use `mapVal` to map a function over a lazy value,
 which can be more efficient if the current instance is already forced.
 
-<details>
-    <summary>OOP example</summary>
+OOP:
 
 ```ts
 const mappedInstance = x.mapVal((n) => n * 2);
@@ -142,10 +123,7 @@ const result = mappedInstance.force();
 console.log(result); // 138
 ```
 
-</details>
-
-<details>
-    <summary>FP example</summary>
+FP:
 
 ```ts
 const mappedInstance = Lazy.mapVal((n) => n * 2, x);
@@ -153,16 +131,13 @@ const result = Lazy.force(mappedInstance);
 console.log(result); // 138
 ```
 
-</details>
-
 #### Create a Lazy Instance from a regular value
 
 Creating a lazy instance from a regular value returns a new lazy instance that
 is already forced. When the initial value is known, this is more efficient than
 creating a lazy instance from a function.
 
-<details>
-    <summary>OOP example</summary>
+OOP:
 
 ```ts
 const lazyFromValue = Lazy.fromVal(69);
@@ -170,18 +145,13 @@ const hasBeenForced = Lazy.isVal(lazyFromValue);
 console.log(hasBeenForced); // true
 ```
 
-</details>
-
-<details>
-    <summary>FP example</summary>
+FP:
 
 ```ts
 const lazyFromValue = Lazy.fromVal(69);
 const hasBeenForced = Lazy.isVal(lazyFromValue);
 console.log(hasBeenForced); // true
 ```
-
-</details>
 
 ### Handling Exceptions
 
