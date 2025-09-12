@@ -230,7 +230,9 @@ export interface LazyConstructor {
     mapVal<T, U>(f: (x: T) => U, x: Lazy<T>): Lazy<U>;
 }
 
-// allows us to instantiate the class with `new` or as a function
+/**
+ * allows us to instantiate the class with `new` or as a function
+ */
 const LazyConstructor = function <T>(f: () => T) {
     return new LazyInstance(f);
 } as unknown as LazyConstructor;
@@ -241,4 +243,7 @@ LazyConstructor.prototype = LazyInstance.prototype;
 // copy prototype
 Object.setPrototypeOf(LazyConstructor, LazyInstance);
 
+/**
+ * The `Lazy` constructor function.
+ */
 export const Lazy = LazyConstructor;
