@@ -42,9 +42,7 @@ class Failure extends Error {
     public static message =
         "an exception was thrown when forcing the suspension";
     constructor(cause: unknown) {
-        super(Failure.message, {
-            cause,
-        });
+        super(Failure.message, { cause });
         this.name = "Lazy.Failure";
     }
 }
