@@ -31,10 +31,10 @@ type None = typeof None;
  */
 class Undefined extends Error {
     /** The message of the error. */
-    public static message = "undefined";
+    public static readonly message = "undefined" as const;
+    public readonly name = "Lazy.Undefined" as const;
     constructor() {
         super(Undefined.message);
-        this.name = "Lazy.Undefined";
     }
 }
 
@@ -43,11 +43,11 @@ class Undefined extends Error {
  */
 class Failure extends Error {
     /** The message of the error. */
-    public static message =
-        "an exception was thrown when forcing the suspension";
+    public static readonly message =
+        "an exception was thrown when forcing the suspension" as const;
+    public readonly name = "Lazy.Failure" as const;
     constructor(cause: unknown) {
         super(Failure.message, { cause });
-        this.name = "Lazy.Failure";
     }
 }
 

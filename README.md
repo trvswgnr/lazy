@@ -185,8 +185,7 @@ console.log(hasBeenForced); // true
 
 ### Handling Exceptions
 
-If a function throws an error, the same error is thrown when forcing the lazy
-value.
+If a function throws, then an instance of `Lazy.Failure` is thrown when forcing the lazy instance, with the `cause` set to the thrown value. Calling `force` on the same lazy instance will throw the same error instance every time.
 
 ```ts
 const faulty = Lazy(() => {
@@ -196,7 +195,7 @@ const faulty = Lazy(() => {
 try {
     Lazy.force(faulty);
 } catch (e) {
-    console.error(e); // Error: Something went wrong
+    console.error(e); // Lazy.Failure
 }
 ```
 
