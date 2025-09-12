@@ -25,9 +25,12 @@ const None = Symbol("None");
 type None = typeof None;
 
 /**
- * Thrown when forcing a suspension concurrently from multiple fibers, systhreads or domains, or when the suspension tries to force itself recursively.
+ * Thrown when forcing a suspension concurrently from multiple fibers,
+ * systhreads or domains, or when the suspension tries to force itself
+ * recursively.
  */
 class Undefined extends Error {
+    /** The message of the error. */
     public static message = "undefined";
     constructor() {
         super(Undefined.message);
@@ -39,6 +42,7 @@ class Undefined extends Error {
  * Thrown when an exception is thrown when forcing a suspension.
  */
 class Failure extends Error {
+    /** The message of the error. */
     public static message =
         "an exception was thrown when forcing the suspension";
     constructor(cause: unknown) {
