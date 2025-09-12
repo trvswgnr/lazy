@@ -1,9 +1,8 @@
 {
     "$schema": "https://jsr.io/schema/config-file.v1.json",
     "name": "@trav/lazy",
-    "version": "0.0.8",
+    "version": "0.0.9",
     "exports": {
-        ".": "./LazyFP.ts",
-        "./oop": "./LazyOOP.ts"
+        ".": "./Lazy.ts"
     }
 }

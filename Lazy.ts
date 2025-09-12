@@ -26,19 +26,6 @@ type Exception = { [Exception]: Error };
 const None = Symbol("None");
 type None = typeof None;
 
-class Undefined extends Error {
-    constructor(message: string) {
-        super(message);
-    }
-}
-
-class Failure extends Error {
-    constructor(message: string, cause?: unknown) {
-        super(message, { cause });
-        this.name = "Lazy.Failure";
-    }
-}
-
 class _Lazy<T> implements Lazy<T> {
     private [Suspension]: (() => T) | None = None;
     private [Val]: T | None = None;
@@ -48,8 +35,30 @@ class _Lazy<T> implements Lazy<T> {
         this[Suspension] = f;
     }
 
-    public static Undefined = Undefined;
-    public static Failure = Failure;
+    public static fromVal<V>(v: V): Lazy<V> {
+        const x = new _Lazy<V>(() => void 0 as any) as any;
+        x[Val] = v;
+        x[Suspension] = None;
+        x[Exception] = None;
+        return x;
+    }
+
+    public static from<T>(f: () => T): Lazy<T> {
+        return new _Lazy(f);
+    }
+
+    public static Undefined = class extends Error {
+        constructor(message: string) {
+            super(message);
+        }
+    };
+
+    public static Failure = class extends Error {
+        constructor(message: string, cause?: unknown) {
+            super(message, { cause });
+            this.name = "Lazy.Failure";
+        }
+    };
 
     public force(): T {
         if (this.isVal<T>()) return this[Val];
@@ -71,12 +80,35 @@ class _Lazy<T> implements Lazy<T> {
         throw this[Exception];
     }
 
+    public static force<T>(x: Lazy<T>): T {
+        return x.force();
+    }
+
     public map<B>(f: (x: T) => B): Lazy<B> {
         return new _Lazy(() => f(this.force()));
     }
 
+    public static map<A, B>(f: (x: A) => B, x: Lazy<A>): Lazy<B> {
+        return new _Lazy(() => f(x.force()));
+    }
+
     public isVal<T>(): this is Val<T> {
         return this[Val] !== None;
+    }
+
+    public static isVal<T>(x: Lazy<T>): x is Lazy<T> & Val<T> {
+        return x.isVal();
+    }
+
+    public mapVal<U>(f: (x: T) => U): Lazy<U> {
+        if (this.isVal<T>()) {
+            return _Lazy.fromVal(f(this[Val]));
+        }
+        return new _Lazy(() => f(this.force()));
+    }
+
+    public static mapVal<T, U>(f: (x: T) => U, x: Lazy<T>): Lazy<U> {
+        return x.mapVal(f);
     }
 
     private isSuspension<T>(): this is Suspension<T> {
@@ -85,25 +117,6 @@ class _Lazy<T> implements Lazy<T> {
 
     private isException(): this is Exception {
         return this[Exception] !== None;
-    }
-
-    public static fromVal<V>(v: V): Lazy<V> {
-        const x = new _Lazy<V>(() => void 0 as any) as any;
-        x[Val] = v;
-        x[Suspension] = None;
-        x[Exception] = None;
-        return x;
-    }
-
-    public static from<T>(f: () => T): Lazy<T> {
-        return new _Lazy(f);
-    }
-
-    mapVal<U>(f: (x: T) => U): Lazy<U> {
-        if (this.isVal<T>()) {
-            return _Lazy.fromVal(f(this[Val]));
-        }
-        return new _Lazy(() => f(this.force()));
     }
 }
 
@@ -159,6 +172,11 @@ export interface LazyConstructor {
      */
     new <T>(f: () => T): Lazy<T>;
     /**
+     * Constructs a new suspension of the computation `f`.
+     * @constructor
+     */
+    <T>(f: () => T): Lazy<T>;
+    /**
      * Evaluates `v` first (as any function would) and returns an already-forced
      * suspension of its result. It is the same as `const x = v; Lazy.from(() =>
      * x)`.
@@ -173,7 +191,49 @@ export interface LazyConstructor {
      * systhreads or domains, or when the suspension tries to force itself
      * recursively.
      */
-    Undefined: typeof Undefined;
+    Undefined: typeof _Lazy.Undefined;
+    /**
+     * Thrown when forcing a suspension fails.
+     */
+    Failure: typeof _Lazy.Failure;
+    /**
+     * Forces the computation and returns its result. If the computation has
+     * already been forced, the same value is returned again without recomputing
+     * it. If it threw an error, the same error is thrown again.
+     */
+    force<T>(x: Lazy<T>): T;
+    /**
+     * Returns a suspension that, when forced, forces this suspension and
+     * applies `f` to its value.
+     *
+     * It is equivalent to `Lazy.from(() => f(x.force()))`.
+     */
+    map<A, B>(f: (x: A) => B, x: Lazy<A>): Lazy<B>;
+    /**
+     * Returns `true` if the suspension has already been forced and did not
+     * throw an error.
+     */
+    isVal<T>(x: Lazy<T>): x is Lazy<T> & Val<T>;
+    /**
+     * Applies `f` directly if this suspension is already forced, otherwise it
+     * behaves as `this.map(f)`.
+     *
+     * When this suspension is already forced, this behavior saves the
+     * construction of a suspension, but on the other hand it performs more work
+     * eagerly that may not be useful if you never force the function result.
+     */
+    mapVal<T, U>(f: (x: T) => U, x: Lazy<T>): Lazy<U>;
 }
 
-export const Lazy: LazyConstructor = _Lazy;
+const Factory = function <T>(f: () => T) {
+    if (new.target) {
+        return new _Lazy(f);
+    }
+    return new _Lazy(f);
+} as unknown as LazyConstructor;
+
+// copy prototype and static methods
+Factory.prototype = _Lazy.prototype;
+Object.setPrototypeOf(Factory, _Lazy);
+
+export const Lazy: LazyConstructor = Factory;
