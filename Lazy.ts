@@ -25,7 +25,7 @@ type Exception = { [Exception]: Error };
 const None = Symbol("None");
 type None = typeof None;
 
-class _Lazy<T> implements Lazy<T> {
+class LazyInstance<T> implements Lazy<T> {
     private [Suspension]: (() => T) | None = None;
     private [Val]: T | None = None;
     private [Exception]: Error | None = None;
@@ -34,16 +34,15 @@ class _Lazy<T> implements Lazy<T> {
         this[Suspension] = f;
     }
 
+    public static from<T>(f: () => T): Lazy<T> {
+        return new LazyInstance(f);
+    }
+
     public static fromVal<V>(v: V): Lazy<V> {
-        const x = new _Lazy<V>(() => void 0 as any) as any;
-        x[Val] = v;
+        const x = new LazyInstance<V>(() => undefined as never);
         x[Suspension] = None;
         x[Exception] = None;
         return x;
-    }
-
-    public static from<T>(f: () => T): Lazy<T> {
-        return new _Lazy(f);
     }
 
     public static Undefined = class extends Error {
@@ -67,13 +66,16 @@ class _Lazy<T> implements Lazy<T> {
             try {
                 x[Val] = x[Suspension]();
             } catch (cause) {
-                x[Exception] = new _Lazy.Failure("computation failed", cause);
+                x[Exception] = new LazyInstance.Failure(
+                    "computation failed",
+                    cause,
+                );
             }
             x[Suspension] = None;
             if (x.isException()) throw x[Exception];
             return x[Val];
         }
-        this[Exception] = new _Lazy.Undefined(
+        this[Exception] = new LazyInstance.Undefined(
             "expected computation, but got a value",
         );
         throw this[Exception];
@@ -84,11 +86,11 @@ class _Lazy<T> implements Lazy<T> {
     }
 
     public map<B>(f: (x: T) => B): Lazy<B> {
-        return new _Lazy(() => f(this.force()));
+        return new LazyInstance(() => f(this.force()));
     }
 
     public static map<A, B>(f: (x: A) => B, x: Lazy<A>): Lazy<B> {
-        return new _Lazy(() => f(x.force()));
+        return new LazyInstance(() => f(x.force()));
     }
 
     public isVal<T>(): this is Val<T> {
@@ -101,9 +103,9 @@ class _Lazy<T> implements Lazy<T> {
 
     public mapVal<U>(f: (x: T) => U): Lazy<U> {
         if (this.isVal<T>()) {
-            return _Lazy.fromVal(f(this[Val]));
+            return LazyInstance.fromVal(f(this[Val]));
         }
-        return new _Lazy(() => f(this.force()));
+        return new LazyInstance(() => f(this.force()));
     }
 
     public static mapVal<T, U>(f: (x: T) => U, x: Lazy<T>): Lazy<U> {
@@ -190,11 +192,11 @@ export interface LazyConstructor {
      * systhreads or domains, or when the suspension tries to force itself
      * recursively.
      */
-    Undefined: typeof _Lazy.Undefined;
+    Undefined: typeof LazyInstance.Undefined;
     /**
      * Thrown when forcing a suspension fails.
      */
-    Failure: typeof _Lazy.Failure;
+    Failure: typeof LazyInstance.Failure;
     /**
      * Forces the computation and returns its result. If the computation has
      * already been forced, the same value is returned again without recomputing
@@ -226,13 +228,13 @@ export interface LazyConstructor {
 
 // allows us to instantiate the class with `new` or as a function
 const LazyConstructor = function <T>(f: () => T) {
-    return new _Lazy(f);
+    return new LazyInstance(f);
 } as unknown as LazyConstructor;
 
 // copy static methods
-LazyConstructor.prototype = _Lazy.prototype;
+LazyConstructor.prototype = LazyInstance.prototype;
 
 // copy prototype
-Object.setPrototypeOf(LazyConstructor, _Lazy);
+Object.setPrototypeOf(LazyConstructor, LazyInstance);
 
 export const Lazy = LazyConstructor;

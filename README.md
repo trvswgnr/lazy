@@ -1,6 +1,5 @@
 <h1 aria-label="Lazy TypeScript Library"><img src="https://github.com/trvswgnr/lazy/assets/8974888/d193debb-4fc8-4af3-924d-cbfc41727190" alt="Lazy TypeScript Library Banner - Illustration of a sloth lounging in an ornate wooden chair, wearing an oversized orange hoodie and matching pants. The background is blurred with cool blue and green tones, suggesting an overgrown indoor setting with columns or tall structures. Large, white, block letters at the bottom spell 'LAZY.' The sloth has a relaxed, almost regal posture, with its legs spread out and arms resting on the chair's armrests. Its expression appears content and unbothered."></h1>
 
-
 [![JSR](https://jsr.io/badges/@trav/lazy)](https://jsr.io/@trav/lazy) [![JSR
 Score](https://jsr.io/badges/@trav/lazy/score)](https://jsr.io/@trav/lazy)
 
@@ -43,108 +42,151 @@ yarn dlx jsr add @trav/lazy
 
 ## Usage
 
-### Functional API (default)
+#### Creating a Lazy Instance
 
-#### Creating a Lazy Value
+Lazy instances can be created with or without using the `new` keyword.
+
+<details>
+    <summary>OOP example</summary>
+
+```ts
+import { Lazy } from "@trav/lazy";
+
+const x = new Lazy(() => {
+    // ... some expensive computation ...
+    return 69;
+});
+```
+
+</details>
+
+<details>
+    <summary>FP example</summary>
 
 ```ts
 import { Lazy } from "@trav/lazy";
 
 const x = Lazy(() => {
-    // some expensive computation
-    // this will only execute once
+    // ... some expensive computation ...
     return 69;
 });
 ```
 
-#### Forcing a Lazy Value
-
-```ts
-const result = Lazy.force(x);
-console.log(result); // 69
-```
-
-#### Mapping a Function Over a Lazy Value
-
-```ts
-const mappedValue = Lazy.map((v) => v * 2, x);
-const result = Lazy.force(mappedValue);
-console.log(result); // 138
-```
-
-You can also use `Lazy.mapVal` to map a function over a lazy value, which can be
-more efficient if `x` is already forced.
-
-```ts
-const mappedValue = Lazy.mapVal((v) => v * 2, x);
-const result = Lazy.force(mappedValue);
-console.log(result); // 138
-```
-
-#### Check if a Lazy value has already been forced
-
-```ts
-const hasBeenForced = Lazy.isValue(x);
-console.log(hasBeenForced); // true
-```
-
-#### Create a Lazy value from a regular value
-
-```ts
-const lazyFromValue = Lazy.fromValue(69);
-const hasBeenForced = Lazy.isValue(lazyFromValue);
-console.log(hasBeenForced); // true
-```
-
-### Object-Oriented API
-
-#### Creating a Lazy Instance
-
-```ts
-import { Lazy } from "@trav/lazy/oop";
-
-const x = new Lazy(() => {
-    // some expensive computation
-    return 69;
-});
-```
+</details>
 
 #### Forcing a Lazy Instance
+
+When a lazy instance is forced, the computation is evaluated and the result is returned. If the computation has already been forced, the same value is returned again without recomputing it. If it threw an error, the same error is thrown again.
+
+<details>
+    <summary>OOP example</summary>
 
 ```ts
 const result = x.force();
 console.log(result); // 69
 ```
 
+</details>
+
+<details>
+    <summary>FP example</summary>
+
+```ts
+const result = Lazy.force(y);
+console.log(result); // 69
+```
+
+</details>
+
 #### Mapping a Function Over a Lazy Instance
 
+Mapping a function over a lazy instance returns a new lazy instance that, when
+forced, will apply the function to the value of the original lazy instance. This
+is particularly useful when you want to conditionally apply a function to a lazy
+instance.
+
+<details>
+    <summary>OOP example</summary>
+
 ```ts
-const mappedInstance = x.map((x: number) => x * 2);
-const result = mappedInstance.force();
+const lazyInstance = Lazy(() => 69);
+if (someCondition) {
+    const mapped = lazyInstance.map((n: number) => n * 2);
+    return mapped.force();
+}
+console.log(lazyInstance.force()); // 138
+```
+
+</details>
+
+<details>
+    <summary>FP example</summary>
+
+```ts
+const mapped = Lazy.map((n) => n * 2, x);
+const result = Lazy.force(mapped);
 console.log(result); // 138
 ```
 
-You can also use `Lazy.prototype.mapVal` to map a function over a lazy value,
+</details>
+
+You can also use `mapVal` to map a function over a lazy value,
 which can be more efficient if the current instance is already forced.
 
+<details>
+    <summary>OOP example</summary>
+
 ```ts
-const mappedInstance = x.mapVal((v) => v * 2);
+const mappedInstance = x.mapVal((n) => n * 2);
 const result = mappedInstance.force();
 console.log(result); // 138
 ```
+
+</details>
+
+<details>
+    <summary>FP example</summary>
+
+```ts
+const mappedInstance = Lazy.mapVal((n) => n * 2, x);
+const result = Lazy.force(mappedInstance);
+console.log(result); // 138
+```
+
+</details>
 
 #### Create a Lazy Instance from a regular value
 
+Creating a lazy instance from a regular value returns a new lazy instance that
+is already forced. When the initial value is known, this is more efficient than
+creating a lazy instance from a function.
+
+<details>
+    <summary>OOP example</summary>
+
 ```ts
 const lazyFromValue = Lazy.fromVal(69);
-const hasBeenForced = Lazy.isValue(lazyFromValue);
+const hasBeenForced = Lazy.isVal(lazyFromValue);
 console.log(hasBeenForced); // true
 ```
+
+</details>
+
+<details>
+    <summary>FP example</summary>
+
+```ts
+const lazyFromValue = Lazy.fromVal(69);
+const hasBeenForced = Lazy.isVal(lazyFromValue);
+console.log(hasBeenForced); // true
+```
+
+</details>
 
 ### Handling Exceptions
 
 If a function throws an error, the same error is thrown when forcing the lazy
-value. This is the same in both the functional and object-oriented APIs.
+value.
 
 ```ts
 const faulty = Lazy(() => {
