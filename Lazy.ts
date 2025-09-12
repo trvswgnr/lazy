@@ -12,7 +12,6 @@
  * locks. The module however ensures memory-safety, and hence, concurrently
  * accessing this module will not lead to a crash but the behaviour is
  * unspecified.
- *
  * @module
  */
 
